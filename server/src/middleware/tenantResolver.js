@@ -1,5 +1,6 @@
 
 import Tenant from '../models/Tenant.js';
+import getTenantConnection from '../config/tenantDb.js';
 
 const tenantResolver = async (req, res, next) => {
   try {
@@ -21,10 +22,16 @@ const tenantResolver = async (req, res, next) => {
       });
     }
 
+    // Find tenant in the master database.
     const tenant = await Tenant.findOne({
       slug: tenantSlug,
       status: 'active',
     });
+    console.log('--- TENANT DEBUG ---');
+console.log('Request hostname:', hostname);
+console.log('Resolved tenant:', tenant?.slug);
+console.log('Database name:', tenant?.databaseName);
+console.log('--------------------');
 
     if (!tenant) {
       return res.status(404).json({
@@ -33,7 +40,15 @@ const tenantResolver = async (req, res, next) => {
       });
     }
 
+    // Connect to the tenant's separate database.
+    const tenantDb = await getTenantConnection(tenant.databaseName);
+    console.log('Requested database:', tenant.databaseName);
+console.log('Actual connected database:', tenantDb.name);
+console.log('Connection ID:', tenantDb.id);
+
+    // Attach tenant information and database connection.
     req.tenant = tenant;
+    req.tenantDb = tenantDb;
 
     next();
   } catch (error) {
@@ -46,5 +61,4 @@ const tenantResolver = async (req, res, next) => {
   }
 };
 
-// This export is essential!
 export default tenantResolver;
