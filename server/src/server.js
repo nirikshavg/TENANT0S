@@ -5,10 +5,12 @@ import cors from 'cors';
 import helmet from 'helmet';
 import connectDB from './config/db.js';
 import tenantRoutes from './routes/tenantRoutes.js';
+import tenantInfoRoutes from './routes/tenantInfoRoutes.js';
 
 const app = express();
 
 app.use(helmet());
+
 
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173'
@@ -16,6 +18,7 @@ app.use(cors({
 
 app.use(express.json());
 app.use('/api/tenants', tenantRoutes);
+app.use('/api/tenant', tenantInfoRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({
