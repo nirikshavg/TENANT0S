@@ -1012,6 +1012,3 @@ tbody tr:last-child td {
     align-items: flex-start;
   }
 }
-.app-shell {
-  outline: 5px solid red !important;
-}

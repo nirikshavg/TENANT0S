@@ -11,7 +11,6 @@ import {
   Search,
   Bell,
   Plus,
-  ArrowUpRight,
   MoreHorizontal,
   ChevronDown,
   CircleHelp,
@@ -21,7 +20,7 @@ import {
 } from "lucide-react";
 
 import { useEffect, useState } from "react";
-import { useTenant } from "./Context/TenantContext.jsx";
+import { useTenant } from "./context/TenantContext.jsx";
 import "./App.css";
 
 const navigation = [
@@ -51,47 +50,16 @@ const navigation = [
   },
 ];
 
-const organizations = [
-  {
-    name: "Acme Corporation",
-    initials: "AC",
-    domain: "acme.tenantos.com",
-    plan: "Enterprise",
-    users: 128,
-    status: "Active",
-  },
-  {
-    name: "Northstar Studio",
-    initials: "NS",
-    domain: "northstar.tenantos.com",
-    plan: "Professional",
-    users: 64,
-    status: "Active",
-  },
-  {
-    name: "Forma Labs",
-    initials: "FL",
-    domain: "forma.tenantos.com",
-    plan: "Starter",
-    users: 32,
-    status: "Active",
-  },
-  {
-    name: "Vertex Systems",
-    initials: "VS",
-    domain: "vertex.tenantos.com",
-    plan: "Professional",
-    users: 86,
-    status: "Pending",
-  },
-];
-
 function App() {
   const { tenant, loading, error } = useTenant();
 
   const [activePage, setActivePage] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
+
+  const [records, setRecords] = useState([]);
+  const [recordsLoading, setRecordsLoading] = useState(false);
+  const [recordsError, setRecordsError] = useState("");
 
   // Apply tenant-specific branding.
   useEffect(() => {
@@ -112,11 +80,50 @@ function App() {
     }
   }, [tenant]);
 
-  const filteredOrganizations = organizations.filter((org) =>
-    org.name.toLowerCase().includes(search.toLowerCase())
-  );
+  // Fetch records from the current tenant's database.
+  useEffect(() => {
+    if (!tenant?.slug) return;
 
-  // Loading state.
+    const loadRecords = async () => {
+      setRecordsLoading(true);
+      setRecordsError("");
+
+      try {
+        const response = await fetch("/api/tenant/records");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Unable to load tenant records."
+          );
+        }
+
+        if (data.tenant !== tenant.slug) {
+          throw new Error("Tenant verification failed.");
+        }
+
+        setRecords(data.records || []);
+      } catch (err) {
+        setRecordsError(
+          err.message || "Unable to connect to tenant database."
+        );
+      } finally {
+        setRecordsLoading(false);
+      }
+    };
+
+    loadRecords();
+  }, [tenant?.slug]);
+
+  const filteredRecords = records.filter((record) => {
+    const query = search.toLowerCase();
+
+    return (
+      record.title?.toLowerCase().includes(query) ||
+      record.description?.toLowerCase().includes(query)
+    );
+  });
+
   if (loading) {
     return (
       <div className="app-state">
@@ -125,7 +132,6 @@ function App() {
     );
   }
 
-  // Error state.
   if (error || !tenant) {
     return (
       <div className="app-state">
@@ -206,7 +212,7 @@ function App() {
 
             <div className="profile-info">
               <strong>Admin User</strong>
-              <span>Platform administrator</span>
+              <span>Workspace administrator</span>
             </div>
 
             <MoreHorizontal size={19} />
@@ -242,10 +248,10 @@ function App() {
 
               <input
                 type="text"
-                placeholder="Search anything..."
+                placeholder="Search records..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                aria-label="Search organizations"
+                aria-label="Search tenant records"
               />
 
               <kbd>⌘ K</kbd>
@@ -274,43 +280,40 @@ function App() {
               </p>
             </div>
 
-            <button className="primary-button">
+            <div className="primary-button">
               <Plus size={17} />
-              New organization
-            </button>
+              {tenant.name}
+            </div>
           </section>
 
           <section className="metrics-grid">
             <MetricCard
-              label="Total organizations"
-              value="248"
-              change="+12.8%"
-              description="Compared to last month"
+              label="Total tenant records"
+              value={recordsLoading ? "..." : records.length}
+              description="Stored in this workspace"
               icon={Building2}
             />
 
             <MetricCard
-              label="Total members"
-              value="12,840"
-              change="+8.4%"
-              description="Across all workspaces"
-              icon={Users}
-            />
-
-            <MetricCard
-              label="Active workspaces"
-              value="196"
-              change="+6.2%"
-              description="Currently operational"
+              label="Workspace"
+              value={tenant.name}
+              description={`Slug: ${tenant.slug}`}
               icon={Layers3}
             />
 
             <MetricCard
-              label="Platform health"
-              value="99.98%"
-              change="Operational"
-              description="All systems running"
-              icon={Activity}
+              label="Tenant status"
+              value={tenant.status}
+              description="Current workspace status"
+              icon={Users}
+            />
+
+            <MetricCard
+              label="Data isolation"
+              value="Active"
+              change="Verified tenant"
+              description="Tenant-specific database"
+              icon={ShieldCheck}
               positive
             />
           </section>
@@ -319,127 +322,110 @@ function App() {
             <div className="panel organizations-panel">
               <div className="panel-header">
                 <div>
-                  <h2>Organizations</h2>
-                  <p>A snapshot of your tenant ecosystem.</p>
+                  <h2>Workspace records</h2>
+                  <p>
+                    Data belonging exclusively to {tenant.name}.
+                  </p>
                 </div>
 
-                <button className="text-button">
-                  View all <ArrowUpRight size={15} />
-                </button>
+                <span className="text-button">
+                  {records.length} records
+                </span>
               </div>
 
-              <div className="table-wrapper">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>ORGANIZATION</th>
-                      <th>PLAN</th>
-                      <th>MEMBERS</th>
-                      <th>STATUS</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {filteredOrganizations.map((org) => (
-                      <tr key={org.name}>
-                        <td>
-                          <div className="organization-cell">
-                            <div className="organization-avatar">
-                              {org.initials}
-                            </div>
-
-                            <div>
-                              <strong>{org.name}</strong>
-                              <span>{org.domain}</span>
-                            </div>
-                          </div>
-                        </td>
-
-                        <td>
-                          <span className="plan-label">{org.plan}</span>
-                        </td>
-
-                        <td>{org.users}</td>
-
-                        <td>
-                          <span
-                            className={`status ${
-                              org.status === "Active"
-                                ? "status-active"
-                                : "status-pending"
-                            }`}
-                          >
-                            <span />
-                            {org.status}
-                          </span>
-                        </td>
-
-                        <td>
-                          <button
-                            className="row-action"
-                            aria-label={`More options for ${org.name}`}
-                          >
-                            <MoreHorizontal size={19} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-
-                    {filteredOrganizations.length === 0 && (
+              {recordsLoading ? (
+                <div className="empty-state">
+                  Loading workspace records...
+                </div>
+              ) : recordsError ? (
+                <div className="empty-state">
+                  {recordsError}
+                </div>
+              ) : (
+                <div className="table-wrapper">
+                  <table>
+                    <thead>
                       <tr>
-                        <td colSpan="5" className="empty-state">
-                          No matching organizations found.
-                        </td>
+                        <th>RECORD</th>
+                        <th>DESCRIPTION</th>
+                        <th>CREATED</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+
+                    <tbody>
+                      {filteredRecords.map((record) => (
+                        <tr key={record._id}>
+                          <td>
+                            <div className="organization-cell">
+                              <div className="organization-avatar">
+                                {record.title?.charAt(0).toUpperCase()}
+                              </div>
+
+                              <div>
+                                <strong>{record.title}</strong>
+                                <span>{tenant.slug}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td>
+                            {record.description || "No description"}
+                          </td>
+
+                          <td>
+                            {record.createdAt
+                              ? new Date(record.createdAt).toLocaleDateString()
+                              : "—"}
+                          </td>
+                        </tr>
+                      ))}
+
+                      {filteredRecords.length === 0 && (
+                        <tr>
+                          <td colSpan="3" className="empty-state">
+                            {search
+                              ? "No matching records found."
+                              : "No records available for this workspace yet."}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             <div className="right-column">
               <div className="panel activity-panel">
                 <div className="panel-header">
                   <div>
-                    <h2>Platform activity</h2>
-                    <p>Recent system events.</p>
+                    <h2>Workspace information</h2>
+                    <p>Current tenant details.</p>
                   </div>
-
-                  <button
-                    className="row-action"
-                    aria-label="Activity options"
-                  >
-                    <MoreHorizontal size={19} />
-                  </button>
                 </div>
 
                 <div className="activity-list">
                   <ActivityItem
-                    initials="AC"
-                    title="New organization created"
-                    subtitle="Acme Corporation"
-                    time="12 minutes ago"
+                    initials={tenant.name.slice(0, 2).toUpperCase()}
+                    title={tenant.name}
+                    subtitle="Workspace name"
+                    time="Current tenant"
                   />
 
                   <ActivityItem
-                    initials="JD"
-                    title="Member invitation accepted"
-                    subtitle="Jordan Davis · Northstar"
-                    time="48 minutes ago"
+                    initials="DB"
+                    title="Dedicated tenant database"
+                    subtitle={tenant.slug}
+                    time="Database isolation enabled"
                   />
 
                   <ActivityItem
-                    initials="FL"
-                    title="Workspace branding updated"
-                    subtitle="Forma Labs"
-                    time="2 hours ago"
+                    initials="BR"
+                    title="Custom branding"
+                    subtitle="Tenant-specific appearance"
+                    time="Branding loaded"
                   />
                 </div>
-
-                <button className="activity-footer">
-                  View activity history <ArrowUpRight size={15} />
-                </button>
               </div>
 
               <div className="health-card">
@@ -448,19 +434,20 @@ function App() {
                     <ShieldCheck size={21} />
                   </div>
 
-                  <span>ALL SYSTEMS NORMAL</span>
+                  <span>WORKSPACE STATUS</span>
                 </div>
 
-                <h3>Everything is running smoothly.</h3>
+                <h3>Your workspace is ready.</h3>
 
                 <p>
-                  Your platform services are healthy and operating as expected.
+                  Your tenant has its own database connection and
+                  branding configuration.
                 </p>
 
                 <div className="health-indicator">
                   <span />
-                  Operational status
-                  <strong>Healthy</strong>
+                  Database isolation
+                  <strong>Active</strong>
                 </div>
               </div>
             </div>
@@ -497,9 +484,11 @@ function MetricCard({
       <div className="metric-value">{value}</div>
 
       <div className="metric-bottom">
-        <span className={positive ? "positive-change" : "change-label"}>
-          {change}
-        </span>
+        {change && (
+          <span className={positive ? "positive-change" : "change-label"}>
+            {change}
+          </span>
+        )}
 
         <span>{description}</span>
       </div>
