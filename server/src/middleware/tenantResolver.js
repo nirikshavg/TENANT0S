@@ -1,7 +1,7 @@
 
 import Tenant from '../models/Tenant.js';
 import getTenantConnection from '../config/tenantDb.js';
-
+import seedTenantRoles from '../services/seedTenantRoles.js';
 const tenantResolver = async (req, res, next) => {
   try {
     const hostname = req.hostname.toLowerCase();
@@ -42,6 +42,7 @@ console.log('--------------------');
 
     // Connect to the tenant's separate database.
     const tenantDb = await getTenantConnection(tenant.databaseName);
+    await seedTenantRoles(tenantDb);
     console.log('Requested database:', tenant.databaseName);
 console.log('Actual connected database:', tenantDb.name);
 console.log('Connection ID:', tenantDb.id);

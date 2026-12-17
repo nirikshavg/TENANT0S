@@ -7,7 +7,7 @@ import connectDB from './config/db.js';
 import tenantRoutes from './routes/tenantRoutes.js';
 import tenantInfoRoutes from './routes/tenantInfoRoutes.js';
 import tenantRecordRoutes from './routes/tenantRecordRoutes.js';
-
+import roleRoutes from './routes/roleRoutes.js';
 const app = express();
 
 app.use(helmet());
@@ -21,7 +21,7 @@ app.use(express.json());
 app.use('/api/tenants', tenantRoutes);
 app.use('/api/tenant', tenantInfoRoutes);
 app.use('/api/tenant/records', tenantRecordRoutes);
-
+app.use('/api/tenant/roles', roleRoutes);
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
