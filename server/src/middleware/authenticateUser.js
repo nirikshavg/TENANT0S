@@ -3,10 +3,13 @@ import jwt from 'jsonwebtoken';
 import getTenantUserModel from '../models/User.js';
 
 const authenticateUser = async (req, res, next) => {
+  console.log('AUTHENTICATION MIDDLEWARE EXECUTED');
+
   try {
-    // Check Authorization header.
+    // Read the Authorization header.
     const authHeader = req.headers.authorization;
 
+    // Check whether the token exists.
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
@@ -19,7 +22,7 @@ const authenticateUser = async (req, res, next) => {
     // Verify JWT token.
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Ensure token belongs to the current tenant.
+    // Verify tenant ownership.
     if (decoded.tenantSlug !== req.tenant.slug) {
       return res.status(403).json({
         success: false,
@@ -27,7 +30,7 @@ const authenticateUser = async (req, res, next) => {
       });
     }
 
-    // Find user inside the current tenant database.
+    // Find user in the tenant database.
     const User = getTenantUserModel(req.tenantDb);
 
     const user = await User.findById(decoded.userId);
@@ -39,10 +42,10 @@ const authenticateUser = async (req, res, next) => {
       });
     }
 
-    // Attach authenticated user to request.
     req.user = user;
 
     next();
+
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
       return res.status(401).json({
