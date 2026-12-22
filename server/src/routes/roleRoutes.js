@@ -1,9 +1,8 @@
-
 import express from 'express';
 
 import getTenantRoleModel from '../models/Role.js';
 import { ALL_PERMISSIONS } from '../constants/permissions.js';
-
+import getTenantUserModel from '../models/User.js';
 import tenantResolver from '../middleware/tenantResolver.js';
 import authenticateUser from '../middleware/authenticateUser.js';
 import authorizePermission from '../middleware/authorizePermission.js';
@@ -12,7 +11,6 @@ const router = express.Router();
 
 // Step 1: Resolve the tenant.
 router.use(tenantResolver);
-
 
 router.use(authenticateUser);
 
@@ -208,12 +206,16 @@ router.put(
 
 // DELETE /api/tenant/roles/:id
 // Requires roles.delete permission.
+
+
 router.delete(
   '/:id',
   authorizePermission('roles.delete'),
   async (req, res) => {
     try {
       const Role = getTenantRoleModel(req.tenantDb);
+      const User = getTenantUserModel(req.tenantDb);
+
       const role = await Role.findById(req.params.id);
 
       if (!role) {
@@ -230,21 +232,34 @@ router.delete(
         });
       }
 
+      const assignedUsers = await User.countDocuments({
+        roleId: role._id,
+      });
+
+      if (assignedUsers > 0) {
+        return res.status(409).json({
+          success: false,
+          message: 'Cannot delete a role assigned to existing users.',
+          assignedUsers,
+        });
+      }
+
       await role.deleteOne();
 
-      res.status(200).json({
+      return res.status(200).json({
         success: true,
-        message: 'Custom role deleted successfully.',
+        message: 'Role deleted successfully.',
       });
     } catch (error) {
       console.error('Delete role error:', error.message);
 
-      res.status(500).json({
+      return res.status(500).json({
         success: false,
         message: 'Unable to delete role.',
       });
     }
   }
 );
+
 
 export default router;
