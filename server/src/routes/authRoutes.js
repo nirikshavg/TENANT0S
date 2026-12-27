@@ -9,6 +9,17 @@ import getTenantRoleModel from '../models/Role.js';
 
 const router = express.Router();
 
+const COOKIE_NAME = 'tenantos_token';
+const SESSION_DURATION = 24 * 60 * 60 * 1000;
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+  maxAge: SESSION_DURATION,
+};
+
 // Resolve the tenant before handling authentication.
 router.use(tenantResolver);
 
@@ -32,8 +43,6 @@ router.post('/register', async (req, res) => {
     }
 
     const User = getTenantUserModel(req.tenantDb);
-
-    // Only allow the first user to register as Admin.
     const existingUsers = await User.countDocuments();
 
     if (existingUsers > 0) {
@@ -138,10 +147,11 @@ router.post('/login', async (req, res) => {
       { expiresIn: '1d' }
     );
 
+    res.cookie(COOKIE_NAME, token, cookieOptions);
+
     return res.status(200).json({
       success: true,
       message: 'Login successful.',
-      token,
       user: {
         id: user._id,
         name: user.name,
@@ -158,6 +168,21 @@ router.post('/login', async (req, res) => {
       message: 'Unable to login.',
     });
   }
+});
+
+// USER LOGOUT
+router.post('/logout', (req, res) => {
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Logout successful.',
+  });
 });
 
 // GET CURRENT AUTHENTICATED USER

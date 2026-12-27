@@ -3,23 +3,25 @@ import jwt from 'jsonwebtoken';
 import getTenantUserModel from '../models/User.js';
 
 const authenticateUser = async (req, res, next) => {
-  console.log('AUTHENTICATION MIDDLEWARE EXECUTED');
-
   try {
-    // Read the Authorization header.
-    const authHeader = req.headers.authorization;
+    // Read the JWT from the HttpOnly cookie.
+    const token = req.cookies?.tenantos_token;
 
-    // Check whether the token exists.
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!token) {
       return res.status(401).json({
         success: false,
-        message: 'Authentication token is required.',
+        message: 'Authentication session is required.',
       });
     }
 
-    const token = authHeader.split(' ')[1];
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: 'Authentication configuration is missing.',
+      });
+    }
 
-    // Verify JWT token.
+    // Verify JWT.
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     // Verify tenant ownership.
@@ -32,7 +34,6 @@ const authenticateUser = async (req, res, next) => {
 
     // Find user in the tenant database.
     const User = getTenantUserModel(req.tenantDb);
-
     const user = await User.findById(decoded.userId);
 
     if (!user || user.status !== 'active') {
@@ -45,19 +46,21 @@ const authenticateUser = async (req, res, next) => {
     req.user = user;
 
     next();
-
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
       return res.status(401).json({
         success: false,
-        message: 'Authentication token has expired.',
+        message: 'Authentication session has expired.',
       });
     }
 
-    if (error.name === 'JsonWebTokenError') {
+    if (
+      error.name === 'JsonWebTokenError' ||
+      error.name === 'NotBeforeError'
+    ) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid authentication token.',
+        message: 'Invalid authentication session.',
       });
     }
 
