@@ -1,12 +1,17 @@
 
 import express from 'express';
+
 import tenantResolver from '../middleware/tenantResolver.js';
+import authenticateUser from '../middleware/authenticateUser.js';
 import getTenantRecordModel from '../models/TenantRecord.js';
 
 const router = express.Router();
 
-// Apply tenant resolution to every route.
+// Resolve the tenant before accessing its database.
 router.use(tenantResolver);
+
+// Require an authenticated user for every record operation.
+router.use(authenticateUser);
 
 // CREATE a record in the current tenant's database.
 router.post('/', async (req, res) => {
@@ -23,11 +28,11 @@ router.post('/', async (req, res) => {
     const TenantRecord = getTenantRecordModel(req.tenantDb);
 
     const record = await TenantRecord.create({
-      title,
+      title: title.trim(),
       description,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'Tenant record created successfully.',
       record,
@@ -35,7 +40,7 @@ router.post('/', async (req, res) => {
   } catch (error) {
     console.error('Record creation error:', error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: 'Unable to create tenant record.',
     });
@@ -51,7 +56,7 @@ router.get('/', async (req, res) => {
       createdAt: -1,
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       tenant: req.tenant.slug,
       count: records.length,
@@ -60,7 +65,7 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('Record retrieval error:', error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: 'Unable to retrieve tenant records.',
     });

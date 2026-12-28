@@ -11,16 +11,18 @@ import {
   Search,
   Bell,
   Plus,
-  MoreHorizontal,
   ChevronDown,
   CircleHelp,
   Layers3,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import { useTenant } from "./context/TenantContext.jsx";
+import { useAuth } from "./context/AuthContext.jsx";
+import Login from "./pages/Login.jsx";
 import "./App.css";
 
 const navigation = [
@@ -53,6 +55,13 @@ const navigation = [
 function App() {
   const { tenant, loading, error } = useTenant();
 
+  const {
+    user,
+    loading: authLoading,
+    isAuthenticated,
+    logout,
+  } = useAuth();
+
   const [activePage, setActivePage] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -82,14 +91,17 @@ function App() {
 
   // Fetch records from the current tenant's database.
   useEffect(() => {
-    if (!tenant?.slug) return;
+    if (!tenant?.slug || !isAuthenticated) return;
 
     const loadRecords = async () => {
       setRecordsLoading(true);
       setRecordsError("");
 
       try {
-        const response = await fetch("/api/tenant/records");
+        const response = await fetch("/api/tenant/records", {
+          credentials: "include",
+        });
+
         const data = await response.json();
 
         if (!response.ok) {
@@ -113,7 +125,7 @@ function App() {
     };
 
     loadRecords();
-  }, [tenant?.slug]);
+  }, [tenant?.slug, isAuthenticated]);
 
   const filteredRecords = records.filter((record) => {
     const query = search.toLowerCase();
@@ -124,6 +136,7 @@ function App() {
     );
   });
 
+  // Show loading while tenant information is being fetched.
   if (loading) {
     return (
       <div className="app-state">
@@ -132,6 +145,7 @@ function App() {
     );
   }
 
+  // Handle tenant identification errors.
   if (error || !tenant) {
     return (
       <div className="app-state">
@@ -140,6 +154,37 @@ function App() {
       </div>
     );
   }
+
+  // Check the existing authentication session.
+  if (authLoading) {
+    return (
+      <div className="app-state">
+        <p>Checking your authentication...</p>
+      </div>
+    );
+  }
+
+  // Show the login page when the user is not authenticated.
+  if (!isAuthenticated) {
+    return <Login />;
+  }
+
+  // Generate profile initials from the authenticated user.
+  const userInitials = (user?.name || user?.email || "U")
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -208,14 +253,22 @@ function App() {
           </button>
 
           <div className="profile">
-            <div className="profile-avatar">NH</div>
+            <div className="profile-avatar">{userInitials}</div>
 
             <div className="profile-info">
-              <strong>Admin User</strong>
-              <span>Workspace administrator</span>
+              <strong>{user?.name || "User"}</strong>
+              <span>{user?.email || "Signed in"}</span>
             </div>
 
-            <MoreHorizontal size={19} />
+            <button
+              type="button"
+              className="icon-button"
+              onClick={handleLogout}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </div>
       </aside>
@@ -262,7 +315,7 @@ function App() {
               <span className="notification-dot" />
             </button>
 
-            <div className="topbar-avatar">NH</div>
+            <div className="topbar-avatar">{userInitials}</div>
           </div>
         </header>
 

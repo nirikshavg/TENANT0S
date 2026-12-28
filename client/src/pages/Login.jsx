@@ -7,9 +7,13 @@ import {
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
+
+import { useAuth } from '../context/AuthContext.jsx';
 import './Login.css';
 
-function Login({ onLogin }) {
+function Login() {
+  const { login } = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -18,29 +22,12 @@ function Login({ onLogin }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     setError('');
     setLoading(true);
 
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Login failed.');
-      }
-
-      if (!data.token) {
-        throw new Error('Authentication token was not returned.');
-      }
-
-      onLogin(data.token, data.user);
+      await login(email.trim(), password);
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
     } finally {
@@ -161,7 +148,9 @@ function Login({ onLogin }) {
 
           <div className="login-security-note">
             <ShieldCheck size={17} />
-            <span>Your workspace is protected by secure authentication.</span>
+            <span>
+              Your workspace is protected by secure authentication.
+            </span>
           </div>
 
           <footer className="login-footer">
