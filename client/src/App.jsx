@@ -23,6 +23,7 @@ import { useEffect, useState } from "react";
 import { useTenant } from "./context/TenantContext.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import Login from "./pages/Login.jsx";
+import Organizations from "./pages/Organizations.jsx";
 import "./App.css";
 
 const navigation = [
@@ -188,6 +189,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {/* Sidebar */}
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark">
@@ -273,6 +275,7 @@ function App() {
         </div>
       </aside>
 
+      {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <button
           className="sidebar-overlay"
@@ -281,6 +284,7 @@ function App() {
         />
       )}
 
+      {/* Main content */}
       <main className="main-content">
         <header className="topbar">
           <button
@@ -320,196 +324,207 @@ function App() {
         </header>
 
         <div className="page-container">
-          <section className="welcome-section">
-            <div>
-              <p className="eyebrow">
-                TENANT WORKSPACE · {tenant.slug.toUpperCase()}
-              </p>
-
-              <h1>{activePage}</h1>
-
-              <p className="welcome-description">
-                Your workspace, thoughtfully managed in one place.
-              </p>
-            </div>
-
-            <div className="primary-button">
-              <Plus size={17} />
-              {tenant.name}
-            </div>
-          </section>
-
-          <section className="metrics-grid">
-            <MetricCard
-              label="Total tenant records"
-              value={recordsLoading ? "..." : records.length}
-              description="Stored in this workspace"
-              icon={Building2}
-            />
-
-            <MetricCard
-              label="Workspace"
-              value={tenant.name}
-              description={`Slug: ${tenant.slug}`}
-              icon={Layers3}
-            />
-
-            <MetricCard
-              label="Tenant status"
-              value={tenant.status}
-              description="Current workspace status"
-              icon={Users}
-            />
-
-            <MetricCard
-              label="Data isolation"
-              value="Active"
-              change="Verified tenant"
-              description="Tenant-specific database"
-              icon={ShieldCheck}
-              positive
-            />
-          </section>
-
-          <section className="content-grid">
-            <div className="panel organizations-panel">
-              <div className="panel-header">
+          {activePage === "Organizations" ? (
+            <Organizations />
+          ) : (
+            <>
+              {/* Overview heading */}
+              <section className="welcome-section">
                 <div>
-                  <h2>Workspace records</h2>
-                  <p>
-                    Data belonging exclusively to {tenant.name}.
+                  <p className="eyebrow">
+                    TENANT WORKSPACE · {tenant.slug.toUpperCase()}
+                  </p>
+
+                  <h1>{activePage}</h1>
+
+                  <p className="welcome-description">
+                    Your workspace, thoughtfully managed in one place.
                   </p>
                 </div>
 
-                <span className="text-button">
-                  {records.length} records
-                </span>
-              </div>
-
-              {recordsLoading ? (
-                <div className="empty-state">
-                  Loading workspace records...
+                <div className="primary-button">
+                  <Plus size={17} />
+                  {tenant.name}
                 </div>
-              ) : recordsError ? (
-                <div className="empty-state">
-                  {recordsError}
-                </div>
-              ) : (
-                <div className="table-wrapper">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>RECORD</th>
-                        <th>DESCRIPTION</th>
-                        <th>CREATED</th>
-                      </tr>
-                    </thead>
+              </section>
 
-                    <tbody>
-                      {filteredRecords.map((record) => (
-                        <tr key={record._id}>
-                          <td>
-                            <div className="organization-cell">
-                              <div className="organization-avatar">
-                                {record.title?.charAt(0).toUpperCase()}
-                              </div>
+              {/* Dashboard metrics */}
+              <section className="metrics-grid">
+                <MetricCard
+                  label="Total tenant records"
+                  value={recordsLoading ? "..." : records.length}
+                  description="Stored in this workspace"
+                  icon={Building2}
+                />
 
-                              <div>
-                                <strong>{record.title}</strong>
-                                <span>{tenant.slug}</span>
-                              </div>
-                            </div>
-                          </td>
+                <MetricCard
+                  label="Workspace"
+                  value={tenant.name}
+                  description={`Slug: ${tenant.slug}`}
+                  icon={Layers3}
+                />
 
-                          <td>
-                            {record.description || "No description"}
-                          </td>
+                <MetricCard
+                  label="Tenant status"
+                  value={tenant.status}
+                  description="Current workspace status"
+                  icon={Users}
+                />
 
-                          <td>
-                            {record.createdAt
-                              ? new Date(record.createdAt).toLocaleDateString()
-                              : "—"}
-                          </td>
-                        </tr>
-                      ))}
+                <MetricCard
+                  label="Data isolation"
+                  value="Active"
+                  change="Verified tenant"
+                  description="Tenant-specific database"
+                  icon={ShieldCheck}
+                  positive
+                />
+              </section>
 
-                      {filteredRecords.length === 0 && (
-                        <tr>
-                          <td colSpan="3" className="empty-state">
-                            {search
-                              ? "No matching records found."
-                              : "No records available for this workspace yet."}
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+              {/* Dashboard content */}
+              <section className="content-grid">
+                <div className="panel organizations-panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2>Workspace records</h2>
+                      <p>
+                        Data belonging exclusively to {tenant.name}.
+                      </p>
+                    </div>
 
-            <div className="right-column">
-              <div className="panel activity-panel">
-                <div className="panel-header">
-                  <div>
-                    <h2>Workspace information</h2>
-                    <p>Current tenant details.</p>
-                  </div>
-                </div>
-
-                <div className="activity-list">
-                  <ActivityItem
-                    initials={tenant.name.slice(0, 2).toUpperCase()}
-                    title={tenant.name}
-                    subtitle="Workspace name"
-                    time="Current tenant"
-                  />
-
-                  <ActivityItem
-                    initials="DB"
-                    title="Dedicated tenant database"
-                    subtitle={tenant.slug}
-                    time="Database isolation enabled"
-                  />
-
-                  <ActivityItem
-                    initials="BR"
-                    title="Custom branding"
-                    subtitle="Tenant-specific appearance"
-                    time="Branding loaded"
-                  />
-                </div>
-              </div>
-
-              <div className="health-card">
-                <div className="health-top">
-                  <div className="health-icon">
-                    <ShieldCheck size={21} />
+                    <span className="text-button">
+                      {records.length} records
+                    </span>
                   </div>
 
-                  <span>WORKSPACE STATUS</span>
+                  {recordsLoading ? (
+                    <div className="empty-state">
+                      Loading workspace records...
+                    </div>
+                  ) : recordsError ? (
+                    <div className="empty-state">
+                      {recordsError}
+                    </div>
+                  ) : (
+                    <div className="table-wrapper">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>RECORD</th>
+                            <th>DESCRIPTION</th>
+                            <th>CREATED</th>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {filteredRecords.map((record) => (
+                            <tr key={record._id}>
+                              <td>
+                                <div className="organization-cell">
+                                  <div className="organization-avatar">
+                                    {record.title?.charAt(0).toUpperCase()}
+                                  </div>
+
+                                  <div>
+                                    <strong>{record.title}</strong>
+                                    <span>{tenant.slug}</span>
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td>
+                                {record.description || "No description"}
+                              </td>
+
+                              <td>
+                                {record.createdAt
+                                  ? new Date(
+                                      record.createdAt
+                                    ).toLocaleDateString()
+                                  : "—"}
+                              </td>
+                            </tr>
+                          ))}
+
+                          {filteredRecords.length === 0 && (
+                            <tr>
+                              <td colSpan="3" className="empty-state">
+                                {search
+                                  ? "No matching records found."
+                                  : "No records available for this workspace yet."}
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
 
-                <h3>Your workspace is ready.</h3>
+                <div className="right-column">
+                  <div className="panel activity-panel">
+                    <div className="panel-header">
+                      <div>
+                        <h2>Workspace information</h2>
+                        <p>Current tenant details.</p>
+                      </div>
+                    </div>
 
-                <p>
-                  Your tenant has its own database connection and
-                  branding configuration.
-                </p>
+                    <div className="activity-list">
+                      <ActivityItem
+                        initials={tenant.name.slice(0, 2).toUpperCase()}
+                        title={tenant.name}
+                        subtitle="Workspace name"
+                        time="Current tenant"
+                      />
 
-                <div className="health-indicator">
-                  <span />
-                  Database isolation
-                  <strong>Active</strong>
+                      <ActivityItem
+                        initials="DB"
+                        title="Dedicated tenant database"
+                        subtitle={tenant.slug}
+                        time="Database isolation enabled"
+                      />
+
+                      <ActivityItem
+                        initials="BR"
+                        title="Custom branding"
+                        subtitle="Tenant-specific appearance"
+                        time="Branding loaded"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="health-card">
+                    <div className="health-top">
+                      <div className="health-icon">
+                        <ShieldCheck size={21} />
+                      </div>
+
+                      <span>WORKSPACE STATUS</span>
+                    </div>
+
+                    <h3>Your workspace is ready.</h3>
+
+                    <p>
+                      Your tenant has its own database connection and
+                      branding configuration.
+                    </p>
+
+                    <div className="health-indicator">
+                      <span />
+                      Database isolation
+                      <strong>Active</strong>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </section>
+              </section>
 
-          <footer className="page-footer">
-            <span>© 2026 TenantOS. Built for modern businesses.</span>
-            <span>Platform version 1.0.0</span>
-          </footer>
+              <footer className="page-footer">
+                <span>© 2026 TenantOS. Built for modern businesses.</span>
+                <span>Platform version 1.0.0</span>
+              </footer>
+            </>
+          )}
         </div>
       </main>
     </div>
