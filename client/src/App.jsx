@@ -24,6 +24,7 @@ import { useTenant } from "./context/TenantContext.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import Login from "./pages/Login.jsx";
 import Organizations from "./pages/Organizations.jsx";
+import Workspaces from "./pages/Workspaces.jsx";
 import "./App.css";
 
 const navigation = [
@@ -325,8 +326,10 @@ function App() {
 
         <div className="page-container">
           {activePage === "Organizations" ? (
-            <Organizations />
-          ) : (
+  <Organizations />
+) : activePage === "Workspaces" ? (
+  <Workspaces />
+) : (
             <>
               {/* Overview heading */}
               <section className="welcome-section">
