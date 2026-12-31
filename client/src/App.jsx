@@ -27,6 +27,7 @@ import Organizations from "./pages/Organizations.jsx";
 import Workspaces from "./pages/Workspaces.jsx";
 import Members from "./pages/Members.jsx";
 import Roles from "./pages/Roles.jsx";
+import Branding from "./pages/Branding.jsx";
 import "./App.css";
 
 const navigation = [
@@ -327,15 +328,17 @@ function App() {
         </header>
 
         <div className="page-container">
-         {activePage === "Organizations" ? (
-  <Organizations />
-) : activePage === "Workspaces" ? (
-  <Workspaces />
-) : activePage === "Members" ? (
-  <Members />
-) : activePage === "Roles & Permissions" ? (
-  <Roles />
-) : (
+          {activePage === "Organizations" ? (
+            <Organizations />
+          ) : activePage === "Workspaces" ? (
+            <Workspaces />
+          ) : activePage === "Members" ? (
+            <Members />
+          ) : activePage === "Roles & Permissions" ? (
+            <Roles />
+          ) : activePage === "Branding & Customization" ? (
+            <Branding />
+          ) : (
             <>
               {/* Overview heading */}
               <section className="welcome-section">
