@@ -25,6 +25,8 @@ import { useAuth } from "./context/AuthContext.jsx";
 import Login from "./pages/Login.jsx";
 import Organizations from "./pages/Organizations.jsx";
 import Workspaces from "./pages/Workspaces.jsx";
+import Members from "./pages/Members.jsx";
+import Roles from "./pages/Roles.jsx";
 import "./App.css";
 
 const navigation = [
@@ -325,10 +327,14 @@ function App() {
         </header>
 
         <div className="page-container">
-          {activePage === "Organizations" ? (
+         {activePage === "Organizations" ? (
   <Organizations />
 ) : activePage === "Workspaces" ? (
   <Workspaces />
+) : activePage === "Members" ? (
+  <Members />
+) : activePage === "Roles & Permissions" ? (
+  <Roles />
 ) : (
             <>
               {/* Overview heading */}
