@@ -13,6 +13,7 @@ import roleRoutes from './routes/roleRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
+import activityRoutes from './routes/activityRoutes.js';
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use('/api/tenant/roles', roleRoutes);
 app.use('/api/tenant/users', userRoutes);
 app.use('/api/tenant/workspaces', workspaceRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/tenant/activities', activityRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({

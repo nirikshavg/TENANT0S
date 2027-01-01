@@ -28,7 +28,9 @@ import Workspaces from "./pages/Workspaces.jsx";
 import Members from "./pages/Members.jsx";
 import Roles from "./pages/Roles.jsx";
 import Branding from "./pages/Branding.jsx";
+import SettingsPage from "./pages/Settings.jsx";
 import "./App.css";
+
 
 const navigation = [
   {
@@ -336,8 +338,10 @@ function App() {
             <Members />
           ) : activePage === "Roles & Permissions" ? (
             <Roles />
-          ) : activePage === "Branding & Customization" ? (
+          ) : activePage === "Branding" ? (
             <Branding />
+          ) : activePage === "Settings" ? (
+            <SettingsPage />
           ) : (
             <>
               {/* Overview heading */}

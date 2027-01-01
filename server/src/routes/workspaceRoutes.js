@@ -4,13 +4,41 @@ import express from 'express';
 import tenantResolver from '../middleware/tenantResolver.js';
 import authenticateUser from '../middleware/authenticateUser.js';
 import authorizePermission from '../middleware/authorizePermission.js';
+
 import getWorkspaceModel from '../models/Workspace.js';
+import getActivityModel from '../models/Activity.js';
 
 const router = express.Router();
 
 // Resolve tenant and authenticate every workspace request.
 router.use(tenantResolver);
 router.use(authenticateUser);
+
+// Reusable activity logging function.
+// Activity logging failure should not break the main operation.
+const logActivity = async (
+  tenantDb,
+  userId,
+  action,
+  description,
+  workspaceId,
+  metadata = {}
+) => {
+  try {
+    const Activity = getActivityModel(tenantDb);
+
+    await Activity.create({
+      action,
+      description,
+      entityType: 'workspace',
+      entityId: workspaceId,
+      performedBy: userId,
+      metadata,
+    });
+  } catch (error) {
+    console.error('Workspace activity logging error:', error.message);
+  }
+};
 
 // CREATE workspace
 router.post(
@@ -44,6 +72,17 @@ router.post(
         description: description?.trim() || '',
         createdBy: req.user._id,
       });
+
+      await logActivity(
+        req.tenantDb,
+        req.user._id,
+        'created',
+        `Created workspace "${workspace.name}"`,
+        workspace._id,
+        {
+          workspaceName: workspace.name,
+        }
+      );
 
       return res.status(201).json({
         success: true,
@@ -205,6 +244,18 @@ router.put(
         });
       }
 
+      await logActivity(
+        req.tenantDb,
+        req.user._id,
+        'updated',
+        `Updated workspace "${workspace.name}"`,
+        workspace._id,
+        {
+          workspaceName: workspace.name,
+          changes: updates,
+        }
+      );
+
       return res.status(200).json({
         success: true,
         message: 'Workspace updated successfully.',
@@ -246,6 +297,17 @@ router.delete(
           message: 'Workspace not found.',
         });
       }
+
+      await logActivity(
+        req.tenantDb,
+        req.user._id,
+        'deleted',
+        `Deleted workspace "${workspace.name}"`,
+        workspace._id,
+        {
+          workspaceName: workspace.name,
+        }
+      );
 
       return res.status(200).json({
         success: true,
